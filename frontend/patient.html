@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Paciente - ClinicApp</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h2>Bienvenido, <span id="user-name" style="color: var(--primary);">Paciente</span></h2>
+                <p class="text-muted">Portal de Salud</p>
+            </div>
+            <div class="nav-links">
+                <a href="#" id="nav-dashboard" style="color: var(--text-main); font-weight: 600;" onclick="switchMainTab('dashboard')">Mi Panel</a>
+                <a href="#" id="nav-profile" onclick="switchMainTab('profile')">Mi Perfil</a>
+                <a href="#" onclick="window.app.logout()">Cerrar Sesión</a>
+            </div>
+        </div>
+
+        <!-- TABS CONTENEDORES -->
+        
+        <!-- Pestaña de Dashboard -->
+        <div id="tab-dashboard">
+            <div class="grid">
+                <!-- Columna para agendar -->
+                <div class="glass-card">
+                    <h3>Agendar Nueva Cita</h3>
+                    <form id="book-form">
+                        <div class="form-group">
+                            <label for="doctor">Seleccionar Médico</label>
+                            <select id="doctor" class="form-control" required>
+                                <option value="">Cargando médicos...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="date_time">Fecha y Hora</label>
+                            <input type="datetime-local" id="date_time" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="reason">Motivo de Consulta</label>
+                            <input type="text" id="reason" class="form-control" placeholder="Ej. Dolor de cabeza frecuente" required>
+                        </div>
+                        <button type="submit" class="btn">Agendar Cita</button>
+                    </form>
+                </div>
+
+                <!-- Columna de historial -->
+                <div class="glass-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <h3 style="margin: 0;">Mis Citas</h3>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button class="btn" id="btn-upcoming" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; width: auto;">Próximas</button>
+                            <button class="btn" id="btn-history" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; background: rgba(255,255,255,0.1); width: auto;">Historial</button>
+                        </div>
+                    </div>
+                    <div id="appointments-list">
+                        <p class="text-muted">Cargando tus citas...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pestaña de Perfil -->
+        <div id="tab-profile" class="hidden">
+            <div class="glass-card" style="max-width: 800px; margin: 0 auto;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 1.5rem;">
+                    <h3 style="margin: 0;">Mis Datos Personales</h3>
+                    <button type="button" id="btn-edit-profile" class="btn" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: var(--bg-card); border: 1px solid var(--primary);">Actualizar Datos</button>
+                </div>
+                <form id="profile-form">
+                    <fieldset id="profile-fieldset" disabled style="border: none; padding: 0; margin: 0;">
+                        <div class="grid" style="gap: 1rem; margin-bottom: 1rem;">
+                            <div class="form-group">
+                                <label for="profile-name">Nombres y Apellidos</label>
+                                <input type="text" id="profile-name" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-email">Correo Electrónico</label>
+                                <input type="email" id="profile-email" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="grid" style="gap: 1rem; margin-bottom: 1rem;">
+                            <div class="form-group">
+                                <label for="profile-birth-date">Fecha de Nacimiento</label>
+                                <input type="date" id="profile-birth-date" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-birth-place">Lugar de Nacimiento</label>
+                                <input type="text" id="profile-birth-place" class="form-control">
+                            </div>
+                        </div>
+                        <div class="grid" style="gap: 1rem; margin-bottom: 1rem;">
+                            <div class="form-group">
+                                <label for="profile-residence">Lugar de Residencia</label>
+                                <input type="text" id="profile-residence" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-marital">Estado Civil</label>
+                                <select id="profile-marital" class="form-control">
+                                    <option value="">Seleccionar...</option>
+                                    <option value="Soltero/a">Soltero/a</option>
+                                    <option value="Casado/a">Casado/a</option>
+                                    <option value="Divorciado/a">Divorciado/a</option>
+                                    <option value="Viudo/a">Viudo/a</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid" style="gap: 1rem; margin-bottom: 1rem;">
+                            <div class="form-group">
+                                <label for="profile-phone">Número de Contacto</label>
+                                <input type="tel" id="profile-phone" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="profile-additional">Información Personal Adicional (Alergias, Antecedentes, etc.)</label>
+                            <textarea id="profile-additional" class="form-control" style="min-height: 80px;"></textarea>
+                        </div>
+                        <button type="submit" id="btn-save-profile" class="btn hidden" style="margin-top: 1rem;">Guardar Cambios</button>
+                    </fieldset>
+                </form>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Modal de Historia Clínica -->
+    <div id="medical-record-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="margin: 0;">Historia Clínica</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <p><strong>Médico Tratante:</strong> <span id="modal-doctor"></span></p>
+                <p><strong>Fecha:</strong> <span id="modal-date"></span></p>
+                <p><strong>Motivo Original:</strong> <span id="modal-reason"></span></p>
+            </div>
+
+            <div class="record-section">
+                <h5>Síntomas Reportados</h5>
+                <p id="modal-symptoms" class="text-muted">No registrados</p>
+            </div>
+            
+            <div class="record-section">
+                <h5>Diagnóstico Médico</h5>
+                <p id="modal-diagnosis" class="text-muted">No registrado</p>
+            </div>
+
+            <div class="record-section">
+                <h5>Receta / Tratamiento</h5>
+                <p id="modal-prescription" class="text-muted">No registrado</p>
+            </div>
+
+            <div class="record-section" id="modal-additional-container">
+                <h5>Notas Adicionales</h5>
+                <p id="modal-additional" class="text-muted"></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let patientAppointments = [];
+        let currentUserData = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = JSON.parse(localStorage.getItem('clinic_user'));
+            if (!user || user.role !== 'patient') {
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            // Cargar datos reales del backend
+            currentUserData = await window.app.getUser(user.id);
+            if(currentUserData) {
+                document.getElementById('user-name').textContent = currentUserData.name;
+                populateProfileForm(currentUserData);
+            }
+            
+            // Cargar médicos
+            const doctors = await window.app.getDoctors();
+            const doctorSelect = document.getElementById('doctor');
+            doctorSelect.innerHTML = '<option value="">Seleccione un médico</option>';
+            doctors.forEach(doc => {
+                doctorSelect.innerHTML += `<option value="${doc.id}">${doc.name}</option>`;
+            });
+
+            // Filtros de vista de citas
+            window.currentView = 'upcoming';
+
+            document.getElementById('btn-upcoming').addEventListener('click', () => {
+                window.currentView = 'upcoming';
+                document.getElementById('btn-upcoming').style.background = 'var(--primary)';
+                document.getElementById('btn-history').style.background = 'rgba(255,255,255,0.1)';
+                renderAppointments();
+            });
+
+            document.getElementById('btn-history').addEventListener('click', () => {
+                window.currentView = 'history';
+                document.getElementById('btn-history').style.background = 'var(--primary)';
+                document.getElementById('btn-upcoming').style.background = 'rgba(255,255,255,0.1)';
+                renderAppointments();
+            });
+
+            // Cargar citas
+            await loadAppointments();
+
+            // Agendar cita
+            document.getElementById('book-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const doctor_id = document.getElementById('doctor').value;
+                const date_time = document.getElementById('date_time').value;
+                const reason = document.getElementById('reason').value;
+                
+                const success = await window.app.bookAppointment(user.id, doctor_id, date_time, reason);
+                if (success) {
+                    alert('Cita agendada correctamente');
+                    document.getElementById('book-form').reset();
+                    await loadAppointments();
+                }
+            });
+
+            // Modo edición de perfil
+            const fieldset = document.getElementById('profile-fieldset');
+            const btnSave = document.getElementById('btn-save-profile');
+            const btnEdit = document.getElementById('btn-edit-profile');
+
+            btnEdit.addEventListener('click', () => {
+                fieldset.disabled = false;
+                btnSave.classList.remove('hidden');
+                btnEdit.classList.add('hidden');
+                document.getElementById('profile-name').focus();
+            });
+
+            // Actualizar perfil
+            document.getElementById('profile-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const data = {
+                    name: document.getElementById('profile-name').value,
+                    email: document.getElementById('profile-email').value,
+                    birth_date: document.getElementById('profile-birth-date').value,
+                    birth_place: document.getElementById('profile-birth-place').value,
+                    residence: document.getElementById('profile-residence').value,
+                    marital_status: document.getElementById('profile-marital').value,
+                    phone: document.getElementById('profile-phone').value,
+                    additional_info: document.getElementById('profile-additional').value
+                };
+                
+                const res = await window.app.updateUser(user.id, data);
+                if (res) {
+                    alert('Datos actualizados correctamente');
+                    currentUserData = res.user;
+                    localStorage.setItem('clinic_user', JSON.stringify(res.user));
+                    document.getElementById('user-name').textContent = res.user.name;
+                    
+                    // Volver a modo estático (lectura)
+                    fieldset.disabled = true;
+                    btnSave.classList.add('hidden');
+                    btnEdit.classList.remove('hidden');
+                }
+            });
+        });
+
+        function populateProfileForm(data) {
+            document.getElementById('profile-name').value = data.name || '';
+            document.getElementById('profile-email').value = data.email || '';
+            document.getElementById('profile-birth-date').value = data.birth_date || '';
+            document.getElementById('profile-birth-place').value = data.birth_place || '';
+            document.getElementById('profile-residence').value = data.residence || '';
+            document.getElementById('profile-marital').value = data.marital_status || '';
+            document.getElementById('profile-phone').value = data.phone || '';
+            document.getElementById('profile-additional').value = data.additional_info || '';
+        }
+
+        function switchMainTab(tab) {
+            if(tab === 'dashboard') {
+                document.getElementById('tab-dashboard').classList.remove('hidden');
+                document.getElementById('tab-profile').classList.add('hidden');
+                document.getElementById('nav-dashboard').style.color = 'var(--text-main)';
+                document.getElementById('nav-dashboard').style.fontWeight = '600';
+                document.getElementById('nav-profile').style.color = 'var(--text-muted)';
+                document.getElementById('nav-profile').style.fontWeight = '400';
+            } else {
+                document.getElementById('tab-dashboard').classList.add('hidden');
+                document.getElementById('tab-profile').classList.remove('hidden');
+                document.getElementById('nav-profile').style.color = 'var(--text-main)';
+                document.getElementById('nav-profile').style.fontWeight = '600';
+                document.getElementById('nav-dashboard').style.color = 'var(--text-muted)';
+                document.getElementById('nav-dashboard').style.fontWeight = '400';
+            }
+        }
+
+        async function loadAppointments() {
+            const user = JSON.parse(localStorage.getItem('clinic_user'));
+            patientAppointments = await window.app.getPatientAppointments(user.id);
+            renderAppointments();
+        }
+
+        function renderAppointments() {
+            const list = document.getElementById('appointments-list');
+            
+            const apps = patientAppointments.filter(app => {
+                if (window.currentView === 'upcoming') {
+                    return app.status === 'scheduled';
+                } else {
+                    return app.status === 'completed' || app.status === 'cancelled';
+                }
+            });
+
+            if (apps.length === 0) {
+                list.innerHTML = `<p class="text-muted">No tienes citas ${window.currentView === 'upcoming' ? 'programadas' : 'en el historial'}.</p>`;
+                return;
+            }
+
+            list.innerHTML = '';
+            apps.forEach(app => {
+                let badgeClass = app.status === 'scheduled' ? 'scheduled' : (app.status === 'completed' ? 'completed' : 'cancelled');
+                let badgeText = app.status === 'scheduled' ? 'Programada' : (app.status === 'completed' ? 'Completada' : 'Cancelada');
+                
+                let actions = '';
+                if(app.status === 'scheduled') {
+                    actions = `<button class="btn btn-danger mt-4" style="padding: 0.4rem; font-size: 0.8rem;" onclick="cancelApp(${app.id})">Cancelar Cita</button>`;
+                } else if(app.status === 'completed') {
+                    actions = `<button class="btn btn-primary mt-4" style="padding: 0.4rem; font-size: 0.8rem;" onclick="openModal(${app.id})">Ver Historia Clínica</button>`;
+                }
+
+                list.innerHTML += `
+                    <div class="appointment-card">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <strong>Dr. ${app.doctor_name}</strong>
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                        <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">📅 ${app.date_time.replace('T', ' ')}</p>
+                        <p style="font-size: 0.9rem;" class="text-muted">Motivo: ${app.reason}</p>
+                        ${actions}
+                    </div>
+                `;
+            });
+        }
+
+        async function cancelApp(id) {
+            if(confirm('¿Estás seguro de cancelar esta cita?')) {
+                const success = await window.app.cancelAppointment(id);
+                if(success) {
+                    await loadAppointments();
+                }
+            }
+        }
+
+        function openModal(id) {
+            const app = patientAppointments.find(a => a.id === id);
+            if(!app) return;
+
+            document.getElementById('modal-doctor').textContent = app.doctor_name;
+            document.getElementById('modal-date').textContent = app.date_time.replace('T', ' ');
+            document.getElementById('modal-reason').textContent = app.reason;
+            
+            document.getElementById('modal-symptoms').textContent = app.symptoms || 'No registrados';
+            document.getElementById('modal-diagnosis').textContent = app.diagnosis || 'No registrado';
+            document.getElementById('modal-prescription').textContent = app.prescription || 'Ninguna indicación';
+            
+            if(app.additional_notes) {
+                document.getElementById('modal-additional-container').classList.remove('hidden');
+                document.getElementById('modal-additional').textContent = app.additional_notes;
+            } else {
+                document.getElementById('modal-additional-container').classList.add('hidden');
+            }
+
+            document.getElementById('medical-record-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('medical-record-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Médico - ClinicApp</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .medical-form {
+            background: rgba(255, 255, 255, 0.02);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h2>Panel Médico, <span id="user-name" style="color: var(--success);">Dr.</span></h2>
+                <p class="text-muted">Gestión de Citas y Pacientes</p>
+            </div>
+            <div class="nav-links">
+                <a href="#" onclick="window.app.logout()">Cerrar Sesión</a>
+            </div>
+        </div>
+
+        <!-- Vista de Lista de Citas -->
+        <div id="view-list" class="glass-card">
+            <h3>Citas Asignadas</h3>
+            <div id="appointments-list" class="grid mt-4">
+                <p class="text-muted">Cargando tus citas...</p>
+            </div>
+        </div>
+
+        <!-- Vista de Historia Clínica -->
+        <div id="view-form" class="glass-card hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3>Historia Clínica</h3>
+                <button class="btn btn-sm" style="width: auto; background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted);" onclick="showList()">← Volver a la Lista</button>
+            </div>
+            
+            <div class="medical-form">
+                <div style="margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
+                    <div style="display: flex; justify-content: space-between; align-items: start;">
+                        <div>
+                            <h4 id="form-patient-name" style="color: var(--primary); font-size: 1.2rem; margin-bottom: 0.5rem;">Paciente: --</h4>
+                            <p class="text-muted" style="font-size: 0.95rem; margin-bottom: 0.5rem;" id="form-reason">Motivo: --</p>
+                        </div>
+                        <button class="btn" style="width: auto; padding: 0.4rem 0.8rem; font-size: 0.8rem; background: var(--bg-card);" type="button" onclick="togglePatientInfo()">Ver Ficha del Paciente</button>
+                    </div>
+                    
+                    <div id="patient-info-panel" class="hidden" style="margin-top: 1rem; padding: 1rem; background: rgba(0,0,0,0.2); border-radius: 8px; font-size: 0.9rem;">
+                        <p>Cargando datos...</p>
+                    </div>
+                </div>
+                
+                <form id="medical-form">
+                    <input type="hidden" id="form-app-id">
+                    <div class="form-group">
+                        <label for="symptoms">Síntomas Reportados</label>
+                        <textarea id="symptoms" class="form-control" placeholder="Describa los síntomas del paciente..." required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="diagnosis">Diagnóstico</label>
+                        <textarea id="diagnosis" class="form-control" placeholder="Escriba su diagnóstico médico..." required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="prescription">Receta / Tratamiento</label>
+                        <textarea id="prescription" class="form-control" placeholder="Medicamentos, dosis y recomendaciones..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="additional_notes">Notas Adicionales (Opcional)</label>
+                        <textarea id="additional_notes" class="form-control" placeholder="Observaciones extras..."></textarea>
+                    </div>
+
+                    <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                        <button type="submit" class="btn btn-success">Guardar y Completar Consulta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+        let currentAppointments = [];
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = JSON.parse(localStorage.getItem('clinic_user'));
+            if (!user || user.role !== 'doctor') {
+                window.location.href = 'index.html';
+                return;
+            }
+            
+            document.getElementById('user-name').textContent = user.name;
+            await loadAppointments();
+
+            document.getElementById('medical-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const appId = document.getElementById('form-app-id').value;
+                const data = {
+                    status: 'completed',
+                    symptoms: document.getElementById('symptoms').value,
+                    diagnosis: document.getElementById('diagnosis').value,
+                    prescription: document.getElementById('prescription').value,
+                    additional_notes: document.getElementById('additional_notes').value
+                };
+
+                const success = await window.app.updateAppointment(appId, data);
+                if(success) {
+                    alert('Historia clínica guardada exitosamente.');
+                    showList();
+                    await loadAppointments();
+                }
+            });
+        });
+
+        async function loadAppointments() {
+            const user = JSON.parse(localStorage.getItem('clinic_user'));
+            const list = document.getElementById('appointments-list');
+            currentAppointments = await window.app.getDoctorAppointments(user.id);
+            
+            if (currentAppointments.length === 0) {
+                list.innerHTML = '<p class="text-muted" style="grid-column: 1/-1;">No tienes citas asignadas por el momento.</p>';
+                return;
+            }
+
+            list.innerHTML = '';
+            currentAppointments.forEach(app => {
+                let badgeClass = app.status === 'scheduled' ? 'scheduled' : (app.status === 'completed' ? 'completed' : 'cancelled');
+                let badgeText = app.status === 'scheduled' ? 'Programada' : (app.status === 'completed' ? 'Completada' : 'Cancelada');
+                
+                let btnText = app.status === 'scheduled' ? 'Atender Consulta' : 'Ver / Editar Historia Clínica';
+                let btnClass = app.status === 'scheduled' ? 'btn-success' : 'btn-primary';
+                
+                let actions = '';
+                if(app.status !== 'cancelled') {
+                    actions = `
+                        <div style="margin-top: 1rem;">
+                            <button class="btn ${btnClass}" style="padding: 0.4rem; font-size: 0.8rem;" onclick="openForm(${app.id})">${btnText}</button>
+                        </div>
+                    `;
+                }
+
+                list.innerHTML += `
+                    <div class="appointment-card">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <strong>Paciente: ${app.patient_name}</strong>
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                        <p style="font-size: 0.9rem; margin-bottom: 0.5rem;">📅 ${app.date_time.replace('T', ' ')}</p>
+                        <p style="font-size: 0.9rem;" class="text-muted">Motivo: ${app.reason}</p>
+                        ${actions}
+                    </div>
+                `;
+            });
+        }
+
+        function openForm(id) {
+            const app = currentAppointments.find(a => a.id === id);
+            if(!app) return;
+
+            document.getElementById('form-app-id').value = app.id;
+            document.getElementById('form-patient-name').textContent = `Paciente: ${app.patient_name}`;
+            document.getElementById('form-reason').textContent = `Motivo: ${app.reason}`;
+            
+            // Cargar datos del paciente
+            document.getElementById('patient-info-panel').innerHTML = '<p>Cargando datos...</p>';
+            window.app.getUser(app.patient_id).then(patientData => {
+                if(patientData) {
+                    document.getElementById('patient-info-panel').innerHTML = `
+                        <div class="grid" style="gap: 0.5rem;">
+                            <p><strong>Fecha Nacimiento:</strong> ${patientData.birth_date || 'N/A'}</p>
+                            <p><strong>Lugar Nacimiento:</strong> ${patientData.birth_place || 'N/A'}</p>
+                            <p><strong>Residencia:</strong> ${patientData.residence || 'N/A'}</p>
+                            <p><strong>Estado Civil:</strong> ${patientData.marital_status || 'N/A'}</p>
+                            <p><strong>Teléfono:</strong> ${patientData.phone || 'N/A'}</p>
+                            <p><strong>Email:</strong> ${patientData.email || 'N/A'}</p>
+                        </div>
+                        <div style="margin-top: 1rem;">
+                            <p><strong>Información Adicional (Alergias/Antecedentes):</strong></p>
+                            <p class="text-muted" style="white-space: pre-wrap; margin-top: 0.3rem;">${patientData.additional_info || 'Ninguna registrada'}</p>
+                        </div>
+                    `;
+                }
+            });
+
+            document.getElementById('symptoms').value = app.symptoms || '';
+            document.getElementById('diagnosis').value = app.diagnosis || '';
+            document.getElementById('prescription').value = app.prescription || '';
+            document.getElementById('additional_notes').value = app.additional_notes || '';
+
+            document.getElementById('patient-info-panel').classList.add('hidden');
+            document.getElementById('view-list').classList.add('hidden');
+            document.getElementById('view-form').classList.remove('hidden');
+        }
+
+        function togglePatientInfo() {
+            const panel = document.getElementById('patient-info-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function showList() {
+            document.getElementById('view-form').classList.add('hidden');
+            document.getElementById('view-list').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
